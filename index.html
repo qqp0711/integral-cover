@@ -32,6 +32,7 @@ input{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10p
 .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 16px;min-height:46px;font-weight:700;cursor:pointer}
 .btn.pri{background:var(--acc-ui);border-color:var(--acc-ui);color:#fff}
 .btn:disabled{opacity:.55;cursor:wait}
+.warn{background:#fff4d6;border:1px solid #e7c96b;color:#4a3a00;border-radius:8px;padding:10px 12px;font-size:14px;margin:0 0 14px}.warn .link{color:#4a3a00;padding:0;min-height:0}
 .st{font-size:13px;color:var(--ui2);min-height:1.4em;margin:0}
 .link{align-self:flex-start;border:0;background:none;padding:6px 0;color:var(--acc-ui);text-decoration:underline;text-underline-offset:3px;font-size:13px;cursor:pointer;min-height:32px}
 .note{font-size:13px;color:var(--ui2);border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
@@ -164,6 +165,7 @@ input{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10p
 <body>
 <div class="app">
  <section>
+  <div class="warn" id="paneWarn" hidden><b>Claude 앱 안 브라우저에서는 파일을 받을 수 없어요.</b> 크롬·엣지·웨일 같은 일반 브라우저에서 열어 주세요. <button type="button" class="link" id="copyUrl">주소 복사</button></div>
   <h1>인테그랄 표지 만들기</h1>
   <p class="lead">칸을 바꾸면 오른쪽(휴대폰은 아래) 표지가 바로 바뀌어요. 디자인은 고정이라 누가 만들어도 같은 표지가 나와요.</p>
   <form id="f" autocomplete="off">
@@ -355,8 +357,12 @@ async function give(blob,name,cv,kind){
 function manual(){if(!LAST)return;
  if(LAST.kind==="pdf"){try{const u=URL.createObjectURL(LAST.blob);const w=window.open(u,"_blank");if(w)return}catch(_){}}
  $("#mimg").src=LAST.cv.toDataURL("image/png");$("#modal").classList.add("open")}
-const MSG={saved:"저장했어요.",declined:"저장을 취소했어요.",busy:"다른 저장 창이 열려 있어요. 닫고 다시 눌러 주세요.",fallback:"저장했어요. 다운로드 폴더를 확인하세요."};
+const MSG={saved:"저장했어요.",declined:"저장을 취소했어요.",busy:"다른 저장 창이 열려 있어요. 닫고 다시 눌러 주세요.",fallback:"다운로드를 시작했어요. 다운로드 폴더를 확인하세요."};
+const PANE=/\bClaude\//.test(navigator.userAgent)&&!(window.claude&&window.claude.use);
+if(PANE)$("#paneWarn").hidden=false;
+$("#copyUrl").onclick=async()=>{const u=location.href.split(/[?#]/)[0];try{await navigator.clipboard.writeText(u);$("#copyUrl").textContent="복사했어요"}catch(_){$("#copyUrl").textContent=u}};
 async function run(kind){
+ if(PANE){$("#st").textContent="Claude 앱 안 브라우저에서는 파일을 받을 수 없어요. 위 안내대로 일반 브라우저에서 열어 주세요.";$("#paneWarn").scrollIntoView({block:"nearest"});return}
  const bs=[...document.querySelectorAll("#pdf,#pdf2,#png,#png2")];bs.forEach(b=>b.disabled=true);
  $("#st").textContent=(kind==="pdf"?"PDF":"그림")+"를 만드는 중… (몇 초 걸려요)";
  try{
