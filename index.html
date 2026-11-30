@@ -189,8 +189,8 @@ input{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10p
   <div class="note">
    <p><b>PDF 저장</b>은 A4 한 장짜리 표지 PDF를 내려받아요. 인쇄용 고해상도(약 370dpi)예요.</p>
    <p><b>그림 저장</b>은 한글 파일 첫 쪽에 넣을 같은 해상도의 그림(PNG)이에요.</p>
-   <p>저장 확인 창이 뜨면 「저장」을 누르세요. 몇 초 걸려요.</p>
-   <p>과목이나 시험 문구가 길면 글자 크기가 저절로 줄어 한 줄에 들어가요. 범위가 길면 두 줄로 내려가요.</p>
+   <p>몇 초 걸려요. 저장 확인 창이 뜨면 「저장」을 누르세요.</p>
+   <p>과목이나 시험 문구가 길면 글자 크기가 저절로 줄어 한 줄에 들어가요. 범위가 길면 여러 줄로 내려가요.</p>
   </div>
  </section>
  <section class="stage" aria-label="표지 미리보기">
@@ -233,7 +233,7 @@ const VL={subj:"확률과 통계",rn:"12",range:"여러 가지 순열 ~ 이항�
 let V=VS;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function infoHTML(k){
- const c=(l,v,cls="")=>`<div class="c ${cls}"><span class="l">${l}</span><span class="v">${v}</span></div>`;
+ const c=(l,v,cls="")=>`<div class="c ${cls}"><span class="l">${l}</span><span class="v">${esc(v)}</span></div>`;
  if(k==="list")return `<div class="I list"><span class="l">범위</span><span class="v">${esc(V.range)}</span><span class="l">시간</span><span class="v">${esc(V.time)}</span><span class="l">문항</span><span class="v">${esc(V.count)}</span><span class="l">만점</span><span class="v">${esc(V.score)}</span></div>`;
  if(k==="table")return `<div class="I table">${c("범위",V.range,"w")}${c("시간",V.time)}${c("문항",V.count)}${c("만점",V.score)}</div>`;
  if(k==="strip")return `<div class="I strip">${c("범위",V.range)}${c("시간",V.time)}${c("문항",V.count)}${c("만점",V.score)}</div>`;
@@ -264,9 +264,9 @@ function coverHTML(c){
   <div class="hero"><div class="tstack">
    <div class="per">${esc(V.per||"")}</div>
    <div class="ttl"><span>INTEGRAL</span></div>
-   <div class="sub"><span>${esc(V.subj)}</span><span class="rd">${esc(V.rn)}회</span></div>
+   <div class="sub"><span>${esc(V.subj)}</span><span class="rd">${esc(V.rn)}${/\d$/.test(V.rn)?"회":""}</span></div>
    <div class="att"><div><span class="l">범위</span><span class="v">${esc(V.range)}</span></div><div><span class="l">시간</span><span class="v">${esc(V.time)}</span><span class="l">문항</span><span class="v">${esc(V.count)}</span><span class="l">만점</span><span class="v">${esc(V.score)}</span></div></div>
-  </div><div class="rdbig"><span class="n">${esc(V.rn)}</span><span class="u">회</span></div></div>
+  </div><div class="rdbig"${V.rn?"":' style="display:none"'}><span class="n">${esc(V.rn)}</span>${/\d$/.test(V.rn)?'<span class="u">회</span>':""}</div></div>
   <div class="sp b"></div>
   <div class="info">${c.info==="attach"?"":infoHTML(c.info)}</div>
   <div class="sp c"></div>
@@ -325,7 +325,8 @@ const DEFV={per:"2026학년도 2학기 기말고사 대비",subj:"공통수학2"
 const KEYV="integral_cover_maker_v1";
 function vals(){const f=$("#f");const g=n=>(f.elements[n].value||"").trim();
  const num=(n,u)=>{const v=g(n);return v?(/^\d+(\.\d+)?$/.test(v)?v+u:v):""};
- return {per:g("per"),subj:g("subj"),rn:g("rn").replace(/회$/,""),range:g("range"),time:num("time","분"),count:num("count","문항"),score:num("score","점")}}
+ const nz=x=>x.replace(/[\u223C\u301C]/g,"~");
+ return {per:nz(g("per")),subj:nz(g("subj")),rn:g("rn").replace(/\s*회차?$/,""),range:nz(g("range")),time:num("time","분"),count:num("count","문항"),score:num("score","점")}}
 function load(){try{const o=JSON.parse(localStorage.getItem(KEYV)||"null");if(o){for(const k in DEFV){if(typeof o[k]==="string")$("#f").elements[k].value=o[k]}}}catch(_){}}
 function save(){const f=$("#f"),o={};for(const k in DEFV)o[k]=f.elements[k].value;try{localStorage.setItem(KEYV,JSON.stringify(o))}catch(_){}}
 let busy=0;
@@ -341,12 +342,17 @@ async function draw(){
 }
 async function full(){const h=$("#printhost");V=vals();await render(h,CFG,false);return h.querySelector(".page")}
 let t=null;
+$("#f").addEventListener("submit",e=>{e.preventDefault();draw()});
 $("#f").addEventListener("input",()=>{save();clearTimeout(t);t=setTimeout(draw,120)});
 $("#reset").onclick=()=>{const f=$("#f");for(const k in DEFV)f.elements[k].value=DEFV[k];save();draw()};
-function fname(ext){const v=vals();return `인테그랄 표지_${(v.subj||"과목").replace(/[\\/:*?"<>|]/g,"")}_${v.rn||""}회.${ext}`}
+function fname(ext){const v=vals();const c=x=>x.replace(/[\\/:*?"<>|\u0000-\u001f]/g,"").replace(/\s+/g," ").trim();return `인테그랄 표지_${c(v.subj)||"과목"}${v.rn?"_"+c(v.rn)+(/\d$/.test(v.rn)?"회":""):""}.${ext}`}
 let DL=null;(async()=>{try{if(window.claude&&claude.use)DL=await claude.use("downloads")}catch(_){DL=null}})();
-async function snap(){const pg=await full();await document.fonts.ready;
- return htmlToImage.toCanvas(pg,{pixelRatio:3035/pg.offsetWidth,backgroundColor:"#ffffff",width:pg.offsetWidth,height:pg.offsetHeight})}
+async function snap(){let h=$("#snaphost");if(!h){h=document.createElement("div");h.id="snaphost";h.setAttribute("aria-hidden","true");h.style.cssText="position:absolute;left:-24000px;top:0";document.body.appendChild(h)}
+ V=vals();const pg=await render(h,CFG,false);await document.fonts.ready;
+ const o={pixelRatio:3035/pg.offsetWidth,backgroundColor:"#ffffff",width:pg.offsetWidth,height:pg.offsetHeight};
+ if(SAFARI){try{await htmlToImage.toCanvas(pg,o)}catch(_){}}  // Safari는 첫 변환에서 글꼴·그림을 빠뜨리는 일이 있어 한 번 더
+ return htmlToImage.toCanvas(pg,o)}
+const SAFARI=/^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent);
 const toBlob=(cv,type,q)=>new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error("blob")),type,q));
 let LAST=null;
 async function give(blob,name,cv,kind){
