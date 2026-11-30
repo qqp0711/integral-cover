@@ -7,4 +7,4 @@
 - 「PDF 저장」: A4 한 장(약 370dpi). 「그림 저장」: 3035×4292 PNG(한글 첫 쪽용).
 
 글꼴: Pretendard(SIL OFL 1.1, 한글 2,350자로 줄임) · Archivo(SIL OFL 1.1).
-라이브러리(CDN): html-to-image 1.11.13(MIT) · jsPDF 2.5.2(MIT).
+라이브러리(lib/ 폴더, 라이선스 파일 함께): html-to-image 1.11.13(MIT) · jsPDF 2.5.2(MIT).
